@@ -58,7 +58,12 @@ function formulario(clases, nombre, boton, campos, acciones) {
     mark_required: "yes",
     button_text: boton,
     button_width: "100",
-    submit_actions: ["save-to-database", "email", "redirect"],
+    submit_actions: ["save-to-database", "email", "webhook", "redirect"],
+    /* Webhook de Make (25/11/2026), con «datos avanzados»: cada campo por su ID.
+       La URL no va en el repositorio (es una clave): JM_WEBHOOK_ALQUILER y
+       JM_WEBHOOK_FORMACION al generar, o se pone a mano en Elementor. */
+    webhooks: acciones.webhook,
+    webhooks_advanced_data: "yes",
     email_to: acciones.para,
     email_subject: acciones.asunto,
     email_content: "[all-fields]",
@@ -114,6 +119,7 @@ const consultar = () => {
         para: CORREO_SOLICITUDES,
         asunto: 'Solicitud [field id="referencia"] · [field id="empresa"]',
         redirigir: SITIO + '/consultar-disponibilidad/gracias/?ref=[field id="referencia"]',
+        webhook: process.env.JM_WEBHOOK_ALQUILER || "",
       }),
     ]),
   ];
@@ -126,6 +132,7 @@ const graciasConsultar = () => [
       h("h1", "jm-display-2 jm-gracias__titulo", "Solicitud recibida."),
       sc('[jm_referencia etiqueta="Tu referencia"]'),
       h("p", "jm-lede jm-gracias__lede", "La recibe la delegación que tiene la máquina y te llamamos para confirmar disponibilidad, transporte y condiciones. Si es urgente, llama y cita la referencia."),
+      sc('[jm_gracias_maquinas titulo="Lo que has pedido"]'),
       c("jm-gracias__botones", [
         b("jm-btn jm-btn--contorno jm-btn--lg jm-ficha__telefono", "91 361 31 31", "tel:+34913613131", {
           fa: fa("phone"), pos: "antes",
@@ -178,6 +185,7 @@ const solicitar = () => {
         para: CORREO_FORMACION,
         asunto: 'Nueva solicitud de formación [field id="referencia"]',
         redirigir: SITIO + '/formacion/solicitar/gracias/?ref=[field id="referencia"]',
+        webhook: process.env.JM_WEBHOOK_FORMACION || "",
       }),
       t("jm-form-formacion__nota jm-hereda", "Sin pago online. Formación te confirma la plaza, el precio y lo que tienes que llevar el día del curso."),
     ]),

@@ -237,3 +237,9 @@ body.jm .jm-gracias__botones .jm-btn .elementor-button { min-height: 3.5rem; }
 body.jm .jm-gracias__hex { display: block; }
 body.jm .jm-gracias__hex .elementor-icon { display: block; width: 100%; height: 100%; font-size: 0; color: inherit; }
 body.jm .jm-gracias__hex svg { width: 100%; height: 100%; fill: currentColor; }
+
+/* Página de gracias: «Lo que has pedido» ([jm_gracias_maquinas], 52-gracias.php). */
+body.jm .jm-gracias-maquinas { margin-top: 2rem; }
+body.jm .jm-gracias-maquinas__titulo { color: var(--jm-ink-2); }
+body.jm .jm-gracias-maquinas__enlace { display: flex; align-items: center; gap: 1rem; flex: 1 1 auto; min-width: 0; color: inherit; text-decoration: none; }
+body.jm .jm-gracias-maquinas__enlace:hover .jm-solicitud-maquinas__modelo { text-decoration: underline; }
