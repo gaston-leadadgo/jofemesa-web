@@ -257,4 +257,9 @@
   JM.enCada('[data-jm="boton-menu"]', iniciarBotonMenu);
   JM.enCada(".jm-menu", iniciarMenu);
   JM.enCada(".jm-nav-movil", iniciarNavMovil);
+
+  /* Elementor pone a los campos de teléfono el patrón [0-9()#&+*-=.]+, que
+     Chrome ya no acepta (error en consola y lo ignora). El teléfono lo
+     valida el plugin en el servidor (50-formularios.php). */
+  JM.enCada('.elementor-form input[type="tel"][pattern]', function (i) { i.removeAttribute("pattern"); });
 })();

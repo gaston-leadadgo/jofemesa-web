@@ -316,6 +316,15 @@ add_action('admin_init', function () {
  * El clic que despertó la carga (p. ej. el botón del menú móvil) se repite
  * cuando Elementor ya está listo.
  *
+ * Orden de arranque (corregido el 30/11/2026: los formularios no se
+ * enviaban al primer intento): los scripts se descargan todos a la vez
+ * (preload) y se ejecutan en orden, y el «ready» de jQuery se retiene
+ * (holdReady) hasta que han llegado todos. Si no, Elementor arrancaba antes
+ * de que llegase Elementor Pro y el formulario quedaba sin su manejador:
+ * el navegador lo enviaba «a pelo», recargaba la página y no llegaba nada.
+ * Red de seguridad: un formulario de Elementor enviado antes de tiempo
+ * espera a que su manejador esté listo, en vez de recargar la página.
+ *
  * Se quedan como están: los datos JSON, las reglas de precarga, el núcleo
  * del plugin (jm.min.js, que pinta el hero, el revelado, el catálogo y el
  * calendario sin depender de jQuery) y el script de fondos diferidos de
@@ -353,13 +362,16 @@ function jm_diferir_js(string $html): string
     }
 
     $cargador = <<<'JS'
-(function(){var G=["keydown","mousedown","mousemove","touchstart","pointerdown","wheel","scroll","focusin"],o={passive:true,capture:true},e=0,C=[];
+(function(){var G=["keydown","mousedown","mousemove","touchstart","pointerdown","wheel","scroll","focusin"],o={passive:true,capture:true},e=0,C=[],R=0;
 function quitar(){G.forEach(function(g){window.removeEventListener(g,ir,o);});}
 function clic(v){if(e===2)return;var t=v.target,a=t&&t.closest?t.closest("a[href]"):null;if(a){var h=a.getAttribute("href")||"";if(h.charAt(0)!=="#"&&h.indexOf("javascript:")!==0)return;}v.preventDefault();v.stopImmediatePropagation();if(C.indexOf(t)<0)C.push(t);}
-function fin(){e=2;document.removeEventListener("click",clic,true);var j=window.jQuery;if(j){j(function(){setTimeout(function(){j(window).trigger("load");},0);});}document.dispatchEvent(new CustomEvent("jm:js-diferido"));setTimeout(function(){C.forEach(function(t){if(t.isConnected)t.click();});C=[];},350);}
+function listo(f){var j=window.jQuery;return e===2&&j&&j._data&&!!(j._data(f,"events")||{}).submit;}
+document.addEventListener("submit",function(v){var f=v.target;if(!f||!f.classList||!f.classList.contains("elementor-form")||listo(f))return;v.preventDefault();v.stopImmediatePropagation();ir();var n=0;(function esperar(){if(listo(f)){window.jQuery(f).trigger("submit");return;}if(++n<150)setTimeout(esperar,100);})();},true);
+function fin(){e=2;document.removeEventListener("click",clic,true);var j=window.jQuery;if(j){if(R)j.holdReady(false);j(function(){setTimeout(function(){j(window).trigger("load");},0);});}document.dispatchEvent(new CustomEvent("jm:js-diferido"));setTimeout(function(){C.forEach(function(t){if(t.isConnected)t.click();});C=[];},350);}
 function ir(){if(e)return;e=1;quitar();document.addEventListener("click",clic,true);var L=Array.prototype.slice.call(document.querySelectorAll('script[type="jm/diferido"]'));
+L.forEach(function(v){if(v.src){var p=document.createElement("link");p.rel="preload";p.as="script";p.href=v.src;document.head.appendChild(p);}});
 (function sig(){var v=L.shift();if(!v){fin();return;}var s=document.createElement("script");Array.prototype.forEach.call(v.attributes,function(a){if(a.name!=="type")s.setAttribute(a.name,a.value);});
-if(v.src){s.async=false;s.onload=s.onerror=sig;v.parentNode.replaceChild(s,v);}else{s.text=v.text;v.parentNode.replaceChild(s,v);sig();}})();}
+if(v.src){s.async=false;s.onload=function(){var j=window.jQuery;if(!R&&j&&j.holdReady){j.holdReady(true);R=1;}sig();};s.onerror=sig;v.parentNode.replaceChild(s,v);}else{s.text=v.text;v.parentNode.replaceChild(s,v);sig();}})();}
 G.forEach(function(g){window.addEventListener(g,ir,o);});
 document.addEventListener("click",function(v){if(!e){ir();clic(v);}},true);
 if(location.hash&&location.hash.length>1)ir();})();
