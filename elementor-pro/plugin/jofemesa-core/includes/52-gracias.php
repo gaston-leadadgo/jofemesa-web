@@ -88,3 +88,34 @@ add_action('wp_head', function () {
     ];
     echo '<script>window.dataLayer=window.dataLayer||[];window.dataLayer.push(' . wp_json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . ");</script>\n";
 }, 0);
+
+/* ------------------------------------------------------------
+   Webhook de Make: bloque «datos» en texto plano (02/12/2026)
+   ------------------------------------------------------------ */
+
+/**
+ * Con «Datos avanzados», Elementor manda cada campo como un paquete
+ * (id, type, title, value, raw_value, required) y, si en Make se mapea el
+ * paquete y no su «value», al Sheet llega el JSON entero. Además de eso,
+ * el plugin añade «datos»: cada campo por su ID con su valor ya en texto
+ * («datos → provincia» = «Asturias»), sin los textos de ayuda ni el campo
+ * trampa, más la fecha del envío y la página.
+ */
+add_filter('elementor_pro/forms/webhooks/request_args', function ($args, $record) {
+    if (!is_array($args['body'] ?? null)) {
+        return $args;
+    }
+    $datos = [];
+    foreach ((array) $record->get('fields') as $id => $campo) {
+        if (in_array($campo['type'] ?? '', ['html', 'honeypot', 'step', 'recaptcha', 'recaptcha_v3'], true)) {
+            continue;
+        }
+        $datos[$id] = is_array($campo['value'] ?? '') ? implode(', ', $campo['value']) : (string) ($campo['value'] ?? '');
+    }
+    $meta = (array) $record->get('meta');
+    $datos['fecha_envio'] = wp_date('d/m/Y H:i');
+    $datos['pagina'] = (string) ($meta['page_url']['value'] ?? '');
+    $datos['formulario'] = (string) ($record->get_form_settings('form_name') ?? '');
+    $args['body']['datos'] = $datos;
+    return $args;
+}, 10, 2);
