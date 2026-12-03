@@ -164,3 +164,25 @@ add_action('admin_init', function () {
     }
     update_option('jm_usuarios_20261118', 1, false);
 });
+
+/* ------------------------------------------------------------
+   Remitente técnico de los correos (03/12/2026)
+   ------------------------------------------------------------ */
+
+/**
+ * Los avisos de la web salen del servidor de Webempresa (185.2.4.43). Para
+ * que Microsoft 365 los acepte, el SPF de jofemesa.com tiene que autorizar
+ * esa IP (registro en Nominalia: «v=spf1 ip4:185.2.4.43
+ * include:spf.protection.outlook.com -all») y el remitente técnico del
+ * envío (Return-Path) tiene que ser del mismo dominio que el «De». Si no,
+ * el servidor pone el suyo, el DMARC del dominio no cuadra y Microsoft los
+ * manda a cuarentena. Aquí se iguala el remitente técnico al «De» cuando
+ * este es @jofemesa.com.
+ */
+add_action('phpmailer_init', function ($correo) {
+    $dominio = strtolower(preg_replace('/^www\./', '', (string) wp_parse_url(home_url(), PHP_URL_HOST)));
+    $de = strtolower((string) $correo->From);
+    if ($dominio !== '' && str_ends_with($de, '@' . $dominio) && is_email($de)) {
+        $correo->Sender = $correo->From;
+    }
+});
